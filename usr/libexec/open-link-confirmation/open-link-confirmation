@@ -114,7 +114,7 @@ source_config() {
 }
 
 preparation() {
-   local trim input_object_string_length kernel_cmdline
+   local trim input_object_string_length
 
    ## Infinite loop protection. Don't allow a situation where one invocation is
    ## considered an infinite loop.
@@ -170,18 +170,11 @@ preparation() {
       qubes_type="$(qubesdb-read /type)" || true
    fi
 
-  kernel_cmdline=''
-  if [ -f /proc/cmdline ]; then
-    kernel_cmdline="$(cat -- /proc/cmdline)"
-  elif [ -f /proc/1/cmdline ]; then
-    kernel_cmdline="$(cat -- /proc/1/cmdline)"
-  fi
-
-  if [[ "${kernel_cmdline}" =~ 'boot-role=sysmaint' ]]; then
-    in_sysmaint_mode='yes'
-  else
-    in_sysmaint_mode='no'
-  fi
+   if [ "$(get-kernel-param 'boot-role')" = 'sysmaint' ]; then
+      in_sysmaint_mode='yes'
+   else
+      in_sysmaint_mode='no'
+   fi
 }
 
 gateway() {

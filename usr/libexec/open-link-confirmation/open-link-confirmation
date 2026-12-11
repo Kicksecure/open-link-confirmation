@@ -248,7 +248,7 @@ qubes_redirect() {
    [ -n "${link_confirmation_vm_open_tool}" ] || link_confirmation_vm_open_tool="qvm-open-in-dvm"
 
    link_confirmation_vm_open_tool_exit_code="0"
-   link_confirmation_vm_open_tool_output="$("${link_confirmation_vm_open_tool}" "${input_object_original}" 2>&1)" \
+   link_confirmation_vm_open_tool_output="$("${link_confirmation_vm_open_tool}" -- "${input_object_original}" 2>&1)" \
       || link_confirmation_vm_open_tool_exit_code="$?"
 
    if [ "${link_confirmation_vm_open_tool_exit_code}" = "0" ]; then
@@ -475,9 +475,32 @@ final() {
    exit "${open_in_tool_exit_code}"
 }
 
+reject_option_like_input() {
+   local input_arg error_title error_msg error_question error_button
+
+   ## Browsers and their wrappers do not reliably support "--" as an end of
+   ## options marker. Debian's chromium wrapper removes it before starting the
+   ## browser, and Firefox based browsers keep parsing options after it. Refuse
+   ## any argument that could be parsed as an option instead.
+   for input_arg in "$@"; do
+      case "${input_arg}" in
+         -*)
+            error_title="Link Confirm Open ERROR"
+            error_msg="<p>The following <u>${input_type}</u> was not opened, because it starts with '<code>-</code>' and could be treated as a command line option.</p>
+<p><code><blockquote>${input_object_stripped_and_trimmed}${extra_long_link}</blockquote></code></p>"
+            error_question=""
+            error_button="ok"
+            /usr/libexec/msgcollector/generic_gui_message.py "error" "${error_title}" "${error_msg}" "${error_question}" "${error_button}" || true
+            exit 1
+            ;;
+      esac
+   done
+}
+
 main_function() {
    source_config "$@"
    preparation "$@"
+   reject_option_like_input "$@"
 
    if [ -f "/run/qubes/this-is-templatevm" ]; then
       qubes_redirect "$@"
